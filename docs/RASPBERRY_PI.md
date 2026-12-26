@@ -16,8 +16,8 @@ damage an ADS1115 that runs on 3.3 V. Measure them with a multimeter first, and 
 ## 2. Install
     sudo raspi-config                 # Interface Options, I2C, enable
     sudo apt install python3-venv python3-picamera2 swig liblgpio-dev
-    git clone https://github.com/Fidele21/kigali-junction-control.git
-    cd kigali-junction-control/edge
+    git clone https://github.com/Fidele21/traffic.git
+    cd traffic/edge
     python3 -m venv --system-site-packages .venv
     .venv/bin/pip install -r requirements-pi.txt
     timedatectl                       # must say: System clock synchronized: yes

@@ -6,8 +6,8 @@ After=network-online.target time-sync.target
 
 [Service]
 User=pi
-WorkingDirectory=/home/pi/kigali-junction-control/edge
-ExecStart=/home/pi/kigali-junction-control/edge/.venv/bin/python -m junction --config config.toml
+WorkingDirectory=/home/pi/traffic/edge
+ExecStart=/home/pi/traffic/edge/.venv/bin/python -m junction --config config.toml
 Restart=on-failure
 RestartSec=5
 TimeoutStopSec=60
