@@ -1,0 +1,5 @@
+numpy>=2
+opencv-python-headless>=4.10
+ncnn>=1.0
+trackers>=2.7,<3
+supervision>=0.34,<1

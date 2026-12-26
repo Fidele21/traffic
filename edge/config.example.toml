@@ -1,0 +1,49 @@
+# Copy to config.toml and change it. config.toml is not stored in Git.
+session = "2027-01-19-morning"     # one name per recording period
+gpio = true                        # false = no LEDs, for tests on a computer
+dashboard = true                   # needs edge/dashboard.env (see docs/DASHBOARD.md)
+log_dir = "logs"
+
+[control]
+plan = "C"                         # A fixed, B unweighted, C PCU-weighted
+cycle_s = 60
+fixed_green_s = [26, 26]           # effective green; must add up to cycle_s - 8
+min_green_s = 10
+amber_s = 3
+all_red_s = 2
+pcu = { car = 1.0, motorcycle = 0.4, bus = 2.0, truck = 2.0 }
+
+[phases]
+approaches = [["N", "S"], ["E", "W"]]
+
+[detector]
+model_dir = "models/yolo11n_ncnn_model"
+size = 640                         # must match the exported model
+threads = 2
+confidence = 0.25
+
+[sensors]
+enabled = true
+bme280_address = 0x76              # some boards use 0x77
+ads1115_address = 0x48
+co_channel = 0
+no2_channel = 1
+nh3_channel = 2
+
+# One [[views]] block per camera or video. Line ends are fractions of the image (0,0 = top left).
+[[views]]
+name = "main"
+source = "videos/junction.mp4"     # or "picam", "rtsp", or "0" for a USB camera
+lines = [
+  { approach = "N", a = [0.30, 0.35], b = [0.45, 0.35], direction = "any" },
+  { approach = "E", a = [0.70, 0.45], b = [0.70, 0.60], direction = "any" },
+  { approach = "S", a = [0.55, 0.75], b = [0.75, 0.75], direction = "any" },
+  { approach = "W", a = [0.25, 0.55], b = [0.25, 0.70], direction = "any" },
+]
+
+# BCM pin numbers, each through a resistor of about 330 ohm.
+[pins]
+N = { red = 22, amber = 27, green = 17 }
+S = { red = 13, amber = 6,  green = 5 }
+E = { red = 21, amber = 20, green = 16 }
+W = { red = 25, amber = 24, green = 23 }
