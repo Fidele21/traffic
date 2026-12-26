@@ -1,0 +1,16 @@
+# Copy to /etc/systemd/system/junction.service and change the user and paths.
+[Unit]
+Description=Kigali junction edge controller
+Wants=network-online.target time-sync.target
+After=network-online.target time-sync.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/kigali-junction-control/edge
+ExecStart=/home/pi/kigali-junction-control/edge/.venv/bin/python -m junction --config config.toml
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target
