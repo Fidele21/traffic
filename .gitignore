@@ -1,0 +1,24 @@
+# secrets
+server/config.php
+*.env
+edge/config.toml
+# data and recordings (they can show people and number plates)
+local/
+edge/logs/
+edge/videos/
+edge/lines_*.jpg
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.db
+*.db-*
+# models are downloaded, not stored
+edge/models/
+*.pt
+# generated
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+results*.csv
