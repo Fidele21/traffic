@@ -1,4 +1,4 @@
 Options -Indexes
-<FilesMatch "^(config\.php|lib\.php|schema\.sql)$">
+<FilesMatch "^(config|config\.sample|lib|schema)\.php$">
   Require all denied
 </FilesMatch>

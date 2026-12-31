@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../lib.php';
 start_login_session();
-if (!logged_in()) { http_response_code(401); exit('Please log in first.'); }
+if (!api_user()) { http_response_code(401); exit('Please log in first.'); }
 session_write_close();
 $t = (string) ($_GET['table'] ?? '');
 if (!isset(COLUMNS[$t])) { http_response_code(400); exit('Unknown table'); }

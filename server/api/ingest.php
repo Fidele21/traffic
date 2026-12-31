@@ -6,7 +6,7 @@ require __DIR__ . '/../lib.php';
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') out_json(['error' => 'POST only'], 405);
 $key = (string) ($_SERVER['HTTP_X_DEVICE_KEY'] ?? '');
 $device = null;
-foreach (cfg()['devices'] as $name => $hash) if (hash_equals($hash, hash('sha256', $key))) $device = (string) $name;
+if ($key !== '') $device = rows('SELECT name FROM devices WHERE key_hash = ? AND active = 1', [hash('sha256', $key)])[0]['name'] ?? null;
 if ($device === null) out_json(['error' => 'unknown device key'], 401);
 
 $raw = file_get_contents('php://input', false, null, 0, 1048577);
@@ -23,7 +23,7 @@ function check(string $type, $v): array {
   $max = (int) substr($type, 1);
   return [is_string($v) && (bool) preg_match('/^[A-Za-z0-9 _.:-]{1,' . $max . '}$/', $v), $v];
 }
-$ignore = db()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite' ? 'INSERT OR IGNORE' : 'INSERT IGNORE';
+$ignore = is_sqlite() ? 'INSERT OR IGNORE' : 'INSERT IGNORE';
 $rejected = []; $saved = 0; $stmts = [];
 db()->beginTransaction();
 foreach ($body['records'] as $i => $r) {
@@ -43,5 +43,6 @@ foreach ($body['records'] as $i => $r) {
   $stmts[$t]->execute(array_merge([$uid, $device, $r['session'], $r['ts']], $vals));
   $saved += $stmts[$t]->rowCount();
 }
+run('UPDATE devices SET last_seen_ts = ? WHERE name = ?', [now_ms(), $device]);
 db()->commit();
 out_json(['saved' => $saved, 'rejected' => $rejected]);

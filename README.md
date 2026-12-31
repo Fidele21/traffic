@@ -35,7 +35,7 @@ On Windows, double-click `1 Start Dashboard.bat`, then `2 Send Test Data.bat`.
 |---|---|
 | `edge/junction` | detection, counting, control, signals, sensors, log, dashboard link, analysis |
 | `edge/tools` | model export, counting-line check |
-| `server` | website: data receiver, dashboard, CSV download |
+| `server` | website: data receiver, dashboard, user accounts, device keys, CSV download |
 | `edge/tests`, `server/tests` | automatic tests, run on every push |
 
 ## Requirements and how they are measured

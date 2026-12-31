@@ -29,49 +29,52 @@ a network you trust. Everything local is kept in the `local` folder; delete that
 2. **SSL/TLS Status**: make sure the subdomain has a certificate. `https://` must open without a warning.
 3. **MySQL Databases**: create a database and a user, and add the user to the database with all privileges.
    Note the full names, including the prefix (for example `account_traffic`).
-4. **phpMyAdmin**: select the database, choose Import, and import `server/schema.sql`. Import it once only.
-5. On your computer, in the main project folder, run `python make_config.py` and answer the questions.
-   It creates `server/config.php` and `edge/dashboard.env`.
-6. **File Manager**: upload everything inside `server` to the subdomain folder. Turn on
-   "Show hidden files" and check that `.htaccess` is there too. Do not upload `schema.sql` or the `tests` folder.
-7. Open the address and log in. You should see "No data yet".
+4. **Git Version Control**: clone this repository outside `public_html`, for example in `repositories/traffic`.
+   Set the site folder in `.cpanel.yml`, then **Manage > Pull or Deploy > Update from Remote** and **Deploy HEAD Commit**.
+5. **File Manager**: in the site folder, edit `config.php` (the first deployment makes it) and fill in the four `PUT_...` values.
+   If cPanel made its own `.htaccess`, add the rules of `server/.htaccess` at the end of it.
+6. Open the site. The setup page asks for your setup code, creates the tables and makes the first administrator.
 
-### Update the site with Git instead of uploading files
-Clone this repository in cPanel under **Git Version Control**, outside `public_html` (for example `repositories/traffic`).
-Set the site folder in `.cpanel.yml`. After each push: **Manage > Pull or Deploy > Update from Remote**, then **Deploy HEAD Commit**.
-Upload `config.php` by hand once; deployment does not change it.
+Without Git: upload everything inside `server` except `tests`, and copy `config.sample.php` to `config.php`.
+
+To update later: push, then **Update from Remote** and **Deploy HEAD Commit**. `config.php` and the data are kept.
+
+## Users and devices
+| | Administrator | Viewer |
+|---|---|---|
+| See the dashboard, download CSV | yes | yes |
+| Manage users and device keys, delete test data, see the activity list | yes | no |
+
+- **Add a user**: Administration > Users. The page shows a temporary password once. The user must replace it at the first login.
+- **Forgotten password**: Reset password, in the same list. **Someone leaves**: Block or Delete; they are logged out at once.
+- Administrators cannot block, delete or demote themselves, so there is always one. Give a second person the role as a reserve.
+- **Add a Raspberry Pi**: Administration > Devices. Download `dashboard.env`; it is shown once.
 
 ## Part 2: test before using the Pi
-On your computer, in the `edge` folder:
+Put the downloaded `dashboard.env` in the `edge` folder on your computer. Then, in that folder:
 
     python demo.py
 
 The dashboard fills with one hour of invented data and continues live. A yellow banner says it is
-test data. Stop with Ctrl+C.
+test data. Stop with Ctrl+C. Remove it later with Administration > Delete test data.
 
 ## Part 3: connect the Raspberry Pi
-Copy `edge/dashboard.env` to the `edge` folder on the Pi and set `dashboard = true` in `config.toml`.
+Copy `dashboard.env` to the `edge` folder on the Pi and set `dashboard = true` in `config.toml`.
 See [RASPBERRY_PI.md](RASPBERRY_PI.md).
-
-## Remove the test data
-In phpMyAdmin, SQL tab:
-
-    DELETE FROM counts WHERE session LIKE 'demo-%';
-    DELETE FROM decisions WHERE session LIKE 'demo-%';
-    DELETE FROM sensors WHERE session LIKE 'demo-%';
-    DELETE FROM health WHERE session LIKE 'demo-%';
 
 ## If something fails
 | Message | Meaning |
 |---|---|
-| `server answered 401` | The key on the Pi does not match `config.php`. Upload both files from the same run of `make_config.py`. |
+| `server answered 401` | The device key is wrong or stopped. Make a new key under Administration > Devices and replace `dashboard.env`. |
 | `server answered 403` | The hosting firewall blocks the request. Ask the host to allow POST to `/api/ingest.php`. |
-| `Database connection failed` | Wrong database name, user or password in `config.php`. |
+| `config.php is not complete` | The page names the values that still need filling in. |
+| `Database connection failed` | Wrong database name, user or password in `config.php`, or the user has no privileges. |
+| Too many attempts | Wait 15 minutes. |
 | `bad time: check the clock on the Pi` | The Pi clock is wrong. Fix it; those records are kept in the `rejected` table of `buffer.db`. |
 | Blank page or error 500 | Usually PHP older than 8.0. Change it in "Select PHP Version" or "MultiPHP Manager". |
 
 ## Keep safe
 - `config.php` and `dashboard.env` hold secrets. Do not put them on GitHub or send them by chat.
-- To change the password or key, run `make_config.py` again and replace both files.
+- Passwords are stored only as hashes, and device keys too. Nobody can read them back; they can only be replaced.
 - For the thesis, download the CSV files after each session. The queue model should use the full log
   on the Pi, not the dashboard.

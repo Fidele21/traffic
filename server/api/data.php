@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/../lib.php';
 start_login_session();
-if (!logged_in()) out_json(['error' => 'login'], 401);
+if (!api_user()) out_json(['error' => 'login'], 401);
 session_write_close();
 
 [$s, $minutes] = window();

@@ -1,6 +1,6 @@
 """Runs the dashboard on this computer, without hosting or MySQL:  python run_local.py
 Needs PHP 8.0 or newer (XAMPP or Laragon has it). Data is kept in local/dashboard.db."""
-import getpass, glob, hashlib, os, secrets, shutil, socket, sqlite3, subprocess, sys, threading, webbrowser
+import getpass, glob, os, secrets, shutil, socket, sqlite3, subprocess, sys, threading, webbrowser
 
 here = os.path.dirname(os.path.abspath(__file__))
 local, server, port = os.path.join(here, "local"), os.path.join(here, "server"), 8080
@@ -21,29 +21,43 @@ if "sqlite" not in subprocess.run([php, "-r", "echo implode(',', PDO::getAvailab
     if "sqlite" not in subprocess.run([php, *ext, "-r", "echo implode(',', PDO::getAvailableDrivers());"], capture_output=True, text=True).stdout:
         sys.exit("PHP has no SQLite support. Open php.ini, remove the ; before extension=pdo_sqlite, and run this again.")
 
-# 2. first run: a separate copy of the site, so the online config is never touched
-site, db, env = os.path.join(local, "site"), os.path.join(local, "dashboard.db"), os.path.join(local, "dashboard.env")
-conf = os.path.join(local, "config.php")
 os.makedirs(local, exist_ok=True)
-if not os.path.exists(conf):
-    pw = getpass.getpass("Choose a password for the local dashboard, 10 characters or more (hidden): ")
-    if len(pw) < 10:
-        sys.exit("Too short. Run the script again.")
-    key, salt = secrets.token_urlsafe(32), secrets.token_hex(16)
-    if not os.path.exists(db):
-        c = sqlite3.connect(db)
-        with open(os.path.join(server, "schema.sql"), encoding="utf-8") as f:
-            c.executescript("PRAGMA journal_mode=WAL;" + f.read())
-        c.close()
-    q = lambda s: "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+# 2. a separate copy of the site, so the online config is never touched
+site, db, env = os.path.join(local, "site"), os.path.join(local, "dashboard.db"), os.path.join(local, "dashboard.env")
+shutil.copytree(server, site, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".htaccess", "config*.php", "tests"))
+q = lambda s: "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
+with open(os.path.join(site, "config.php"), "w", encoding="utf-8", newline="\n") as f:
+    f.write(f"<?php\nreturn ['db_dsn' => {q('sqlite:' + db)}, 'site_name' => 'Kigali Junction Monitor (local)', 'force_https' => false];\n")
+c = sqlite3.connect(db)
+c.execute("PRAGMA journal_mode=WAL")
+c.close()
+
+
+def php_run(code, **values):
+    """Runs a few lines of PHP with the functions of the website. Secrets go through the environment, not the command line."""
+    r = subprocess.run([php, *ext, "-r", "require 'lib.php'; " + code], cwd=site, env={**os.environ, **values}, capture_output=True, text=True)
+    if r.returncode or "Fatal" in r.stdout + r.stderr:
+        sys.exit("The local dashboard could not be prepared:\n" + r.stdout + r.stderr)
+    return r.stdout.strip()
+
+
+if php_run("install(); echo is_installed() ? 'yes' : 'no';") == "no":
+    print("First run: create the administrator of your local dashboard.")
+    name = input("Username [admin]: ").strip().lower() or "admin"
+    if php_run("echo clean_username(getenv('U')) ?? '';", U=name) != name:
+        sys.exit("Username: 3 to 40 small letters, numbers, dots or dashes. Run the script again.")
+    pw = getpass.getpass("Password, 10 characters or more (hidden): ")
+    if php_run("echo good_password(getenv('P')) ? 'yes' : 'no';", P=pw) != "yes":
+        sys.exit("Password: use 10 to 72 characters. Run the script again.")
+    if pw != getpass.getpass("Repeat the password: "):
+        sys.exit("The two passwords are different. Run the script again.")
+    php_run("add_user(getenv('U'), 'Administrator', 'admin', getenv('P'), false); note(getenv('U'), 'Set up the local dashboard');", U=name, P=pw)
+if not os.path.exists(env):
+    key = secrets.token_urlsafe(32)
     with open(env, "w", encoding="utf-8", newline="\n") as f:
         f.write(f"DASHBOARD_URL=http://127.0.0.1:{port}\nDEVICE_KEY={key}\n")
-    with open(conf, "w", encoding="utf-8", newline="\n") as f:
-        f.write(f"<?php\nreturn ['db_dsn' => {q('sqlite:' + db)}, 'db_user' => null, 'db_pass' => null,\n"
-                f"  'pass_salt' => '{salt}', 'pass_hash' => '{hashlib.pbkdf2_hmac('sha256', pw.encode(), salt.encode(), 200000).hex()}',\n"
-                f"  'devices' => ['pi5-01' => '{hashlib.sha256(key.encode()).hexdigest()}']];\n")
-shutil.copytree(server, site, dirs_exist_ok=True, ignore=shutil.ignore_patterns("schema.sql", ".htaccess", "config.php", "tests"))
-shutil.copy(conf, os.path.join(site, "config.php"))
+    php_run("set_device('pi5-01', getenv('K'));", K=key)
 
 # 3. start
 lan = "--lan" in sys.argv

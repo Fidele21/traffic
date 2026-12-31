@@ -1,57 +1,13 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
-start_login_session();
-header('X-Frame-Options: DENY'); header('X-Content-Type-Options: nosniff'); header('Referrer-Policy: same-origin');
-$nonce = base64_encode(random_bytes(16));
-header("Content-Security-Policy: default-src 'self'; script-src 'nonce-$nonce'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
-$err = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-  if (isset($_POST['logout'])) { $_SESSION = []; session_destroy(); header('Location: ./'); exit; }
-  $ip = (string) $_SERVER['REMOTE_ADDR']; $c = cfg();
-  $tries = (int) rows('SELECT COUNT(*) AS n FROM login_attempts WHERE ip = ? AND ts > ?', [$ip, now_ms() - 900000])[0]['n'];
-  if ($tries >= 10) $err = 'Too many attempts. Try again in 15 minutes.';
-  elseif (hash_equals($c['pass_hash'], hash_pbkdf2('sha256', (string) ($_POST['password'] ?? ''), $c['pass_salt'], 200000))) {
-    session_regenerate_id(true); $_SESSION['ok'] = true;
-    db()->prepare('DELETE FROM login_attempts WHERE ip = ?')->execute([$ip]);
-    header('Location: ./'); exit;
-  } else { db()->prepare('INSERT INTO login_attempts (ip, ts) VALUES (?, ?)')->execute([$ip, now_ms()]); $err = 'Wrong password.'; }
-}
-?><!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='4' width='8' height='16' rx='2' fill='%2326282b'/%3E%3Ccircle cx='8' cy='3.4' r='1.8' fill='%23dc3c3d'/%3E%3Ccircle cx='8' cy='8' r='1.8' fill='%23fbb315'/%3E%3Ccircle cx='8' cy='12.6' r='1.8' fill='%230aac23'/%3E%3C/svg%3E">
-<title>Kigali Junction Monitor</title>
-<style>
-:root{color-scheme:light;--bg:#f4f5f6;--card:#fff;--ink:#191919;--mute:#5f6368;--line:#e2e4e7;--car:#257de0;--motorcycle:#f47230;--bus:#00b894;--truck:#f2a600;--good:#0aac23;--warn:#fbb315;--bad:#dc3c3d;--off:#cfd2d6}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#101112;--card:#191919;--ink:#efefef;--mute:#a3a6aa;--line:#303236;--car:#338ced;--motorcycle:#e76624;--bus:#00a888;--truck:#d28e05;--off:#43464b}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",Roboto,sans-serif}
-main{max-width:1180px;margin:0 auto;padding:20px 16px 48px}h1{font-size:21px;margin:0}h2{font-size:15px;margin:0 0 2px}
-header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;margin-bottom:14px}
-.mute{color:var(--mute);font-size:13px}.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}label{font-size:13px;color:var(--mute);display:block}
-select,button,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px;max-width:100%}button{cursor:pointer}
-:focus-visible{outline:2px solid var(--car);outline-offset:2px}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(12,minmax(0,1fr));margin-bottom:12px}.s3{grid-column:span 3}.s4{grid-column:span 4}.s6{grid-column:span 6}.s8{grid-column:span 8}.s12{grid-column:span 12}
-.num{font-size:27px;font-weight:650;line-height:1.2;margin:2px 0}.num small{font-size:14px;font-weight:400;color:var(--mute)}
-.pill{display:inline-flex;gap:6px;align-items:center;font-size:13px}.dot{width:10px;height:10px;border-radius:50%;background:var(--off);flex:none}
-.heads{display:flex;gap:28px;margin-top:10px}.head{display:flex;gap:10px;align-items:center}.lamps{background:#26282b;border-radius:6px;padding:6px;display:grid;gap:5px}.lamps i{width:18px;height:18px;border-radius:50%;background:#4a4d52}
-.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin:4px 0}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
-svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:var(--mute);font-size:12px}
-.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{font-size:13px;color:var(--mute);font-weight:500}
-.demo{background:#fff2cc;color:#3d2f00;border:1px solid #d9b84a;border-radius:8px;padding:10px 14px;margin-bottom:14px}
-#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--card);font-size:13px;padding:7px 10px;border-radius:6px;display:none;z-index:9;white-space:pre-line}
-.login{max-width:330px;margin:14vh auto}.login input,.login button{width:100%;margin-top:8px}
-@media(max-width:860px){.s3{grid-column:span 6}.s4,.s6,.s8{grid-column:span 12}}
-</style></head><body>
-<?php if (!logged_in()): ?>
-<main class="login"><form method="post" class="card"><h1>Kigali Junction Monitor</h1><label for="p" style="margin-top:12px">Password</label>
-<input id="p" type="password" name="password" autocomplete="current-password" required autofocus><button>Log in</button>
-<?php if ($err) echo '<p role="alert">' . htmlspecialchars($err) . '</p>'; ?></form></main></body></html>
-<?php exit; endif; ?>
-<main>
-<header><div><h1>Kigali Junction Monitor</h1><div class="mute">Edge prototype on Raspberry Pi 5</div></div>
-<div style="display:flex;gap:14px;align-items:center"><span class="pill" id="online" role="status"><i class="dot"></i>Connecting</span><form method="post"><button name="logout" value="1">Log out</button></form></div></header>
+$u = begin_private();
+head(site_name());
+echo '<main>';
+top($u, 'dash', '<span class="pill" id="online" role="status"><i class="dot"></i>Connecting</span>');
+?>
 <div id="demo" class="demo" hidden><b>Test data.</b> This session was generated by demo.py. These are not measurements.</div>
-<div id="empty" class="card" hidden>No data yet. Run <code>python3 demo.py</code> on the Pi or on your computer to test the connection.</div>
+<div id="empty" class="card" hidden><b>No data yet.</b> <?= $u['role'] === 'admin' ? 'Go to <a href="admin.php#devices">Administration</a>, add a device and copy its key file to the Raspberry Pi.' : 'The junction has not sent any data.' ?></div>
 <div id="app" hidden>
 <div class="bar"><div><label for="ses">Session</label><select id="ses"></select></div>
 <div><label for="min">Period</label><select id="min"><option value="15">Last 15 minutes</option><option value="60" selected>Last hour</option><option value="360">Last 6 hours</option><option value="0">Whole session</option></select></div>
@@ -70,7 +26,7 @@ svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:var(--mu
 <section class="card s12"><h2>Ambient conditions</h2><div class="mute">Uncalibrated sensors. CO and NO₂ show change since the start of the session and are not concentrations.</div>
 <div class="grid" style="margin:10px 0 0"><div class="s3"><b>Temperature (°C)</b><div id="e1"></div></div><div class="s3"><b>Humidity (%)</b><div id="e2"></div></div><div class="s3"><b>CO response (%)</b><div id="e3"></div></div><div class="s3"><b>NO₂ response (%)</b><div id="e4"></div></div></div></section>
 </div></div></main><div id="tip"></div>
-<script nonce="<?= $nonce ?>">
+<script nonce="<?= nonce() ?>">
 const $=i=>document.getElementById(i),CL=['car','motorcycle','bus','truck'],NAME={car:'Car',motorcycle:'Motorcycle',bus:'Bus',truck:'Truck'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),num=(v,d=0)=>v==null||isNaN(v)?'–':(+v).toLocaleString('en',{maximumFractionDigits:d,minimumFractionDigits:d});
 const fmt=(t,o)=>new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Kigali',...o}).format(+t),hm=t=>fmt(t,{hour:'2-digit',minute:'2-digit'}),dt=t=>fmt(t,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
