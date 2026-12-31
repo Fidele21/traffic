@@ -1,0 +1,8 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=$HOME/public_html/traffic.enotifierltd.rw
+    - /bin/mkdir -p $DEPLOYPATH/api
+    - /bin/cp server/index.php server/lib.php $DEPLOYPATH/
+    - /bin/cp server/api/data.php server/api/export.php server/api/ingest.php $DEPLOYPATH/api/
+    - test -e $DEPLOYPATH/.htaccess || /bin/cp server/.htaccess $DEPLOYPATH/.htaccess
