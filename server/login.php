@@ -21,9 +21,10 @@ if (is_post()) {
   }
 }
 head('Log in');
+gate();
 ?>
-<main class="box"><form method="post" class="card"><h1><?= e(site_name()) ?></h1>
+<form method="post" class="form"><h1>Log in</h1>
 <?php if ($err) echo '<p class="err" role="alert">' . e($err) . '</p>'; echo csrf_field(); ?>
 <label for="u">Username</label><input id="u" name="username" value="<?= e(post('username')) ?>" autocomplete="username" autocapitalize="none" required autofocus>
-<label for="p">Password</label><input id="p" type="password" name="password" autocomplete="current-password" required>
-<button class="main">Log in</button><p class="mute">Forgot your password? Ask an administrator to reset it.</p></form></main></body></html>
+<?= password_field('p', 'password', 'Password', false) ?>
+<button class="main">Log in</button><p class="mute">Forgot your password? Ask an administrator to reset it.</p></form></main></div><?= common_script() ?></body></html>

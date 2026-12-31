@@ -157,11 +157,59 @@ function head(string $title): void {
   echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><link rel="icon" href="icon.svg"><title>'
     . e($title) . '</title><link rel="stylesheet" href="style.css?v=' . $v . '"></head><body>';
 }
-function top(array $u, string $page, string $extra = ''): void {
-  $link = fn($h, $t, $id) => "<a href=\"$h\"" . ($page === $id ? ' aria-current="page"' : '') . '>' . e($t) . '</a>';
-  echo '<header><div><h1>' . e(site_name()) . '</h1><div class="mute">Edge prototype on Raspberry Pi 5</div></div><div class="nav">' . $extra
-    . '<nav>' . ($u['must_change'] ? '' : $link('./', 'Dashboard', 'dash') . ($u['role'] === 'admin' ? $link('admin.php', 'Administration', 'admin') : ''))
-    . $link('account.php', 'My account', 'account') . '</nav><form method="post" action="logout.php">' . csrf_field() . '<button>Log out</button></form></div></header>';
+/** Line icons, drawn on a 24 by 24 grid. */
+function icon(string $n): string {
+  static $p = ['grid' => 'M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z', 'gear' => 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+    'user' => 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-5.5 8-5.5s7 1.5 8 5.5', 'down' => 'M12 4v11M7 11l5 5 5-5M4 20h16', 'out' => 'M10 4H5v16h5M9 12h11M16 8l4 4-4 4',
+    'turn' => 'M6 9l6 6 6-6', 'plus' => 'M12 5v14M5 12h14', 'print' => 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z', 'car' => 'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2',
+    'light' => 'M8 3h8v18H8zM12 7.5h.01M12 12h.01M12 16.5h.01', 'temp' => 'M10 4a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z', 'chip' => 'M7 7h10v10H7zM10 7V4M14 7V4M10 20v-3M14 20v-3M7 10H4M7 14H4M20 10h-3M20 14h-3',
+    'copy' => 'M9 9h11v11H9zM5 15H4V4h11v1', 'warn' => 'M12 4l9 16H3zM12 10v4M12 17h.01'];
+  return '<svg class="i' . ($n === 'turn' ? ' turn' : '') . '" viewBox="0 0 24 24" aria-hidden="true"><path d="' . $p[$n] . '"/></svg>';
+}
+function avatar(string $name, string $class = ''): string {
+  $w = preg_split('/\s+/u', trim($name)); $f = fn($x) => preg_match('/^./us', $x, $m) ? $m[0] : '';
+  return '<span class="av ' . $class . '" aria-hidden="true">' . e(strtoupper($f($w[0]) . (count($w) > 1 ? $f(end($w)) : ''))) . '</span>';
+}
+/** Plan of the junction seen from above, north at the top, driving on the right. The dashboard colours it live. */
+function junction(string $p1 = '', string $p2 = '', bool $labels = false): string {
+  $head = fn($id, $x, $y, $s) => "<g class=\"$s\" data-head=\"$id\" transform=\"translate($x $y)\"><rect class=\"case\" width=\"20\" height=\"50\" rx=\"5\"/><circle class=\"lamp r\" cx=\"10\" cy=\"11\" r=\"5.5\"/><circle class=\"lamp a\" cx=\"10\" cy=\"25\" r=\"5.5\"/><circle class=\"lamp g\" cx=\"10\" cy=\"39\" r=\"5.5\"/></g>";
+  $stop = fn($id, $c, $s) => "<line class=\"stop $s\" data-stop=\"$id\" $c/>";
+  $t = fn($k, $n, $x, $y) => "<text class=\"nm\" x=\"$x\" y=\"$y\">$n</text><text x=\"$x\" y=\"" . ($y + 23) . "\" data-count=\"$k\">–</text>";
+  return '<svg class="jn" viewBox="0 0 420 320" role="img" aria-label="Junction seen from above">'
+    . '<rect class="ground" width="420" height="320" rx="10"/><path class="road" d="M165 0h90v115h165v90H255v115h-90V205H0v-90h165z"/>'
+    . '<path class="edge" fill="none" d="M169 0v119H0M251 0v119h169M169 320V201H0M251 320V201h169"/><path class="lane" d="M210 0v96M210 224v96M0 160h146M274 160h146"/>'
+    . $stop(1, 'x1="171" x2="208" y1="108" y2="108"', $p1) . $stop(1, 'x1="212" x2="249" y1="212" y2="212"', $p1) . $stop(2, 'y1="121" y2="158" x1="262" x2="262"', $p2) . $stop(2, 'y1="162" y2="199" x1="158" x2="158"', $p2)
+    . '<path class="arr" d="M190 48v32M184 73l6 8 6-8M230 272v-32M224 247l6-8 6 8M345 140h-34M318 134l-8 6 8 6M75 180h34M102 174l8 6-8 6"/>'
+    . $head(1, 138, 55, $p1) . $head(1, 262, 215, $p1) . $head(2, 270, 58, $p2) . $head(2, 130, 212, $p2)
+    . ($labels ? $t('N', 'North', 18, 40) . $t('E', 'East', 330, 40) . $t('W', 'West', 18, 260) . $t('S', 'South', 330, 260) : '') . '</svg>';
+}
+/** Opens the page frame: navigation on the left, title and tools on top. $sub: links to the parts of this page. */
+function top(array $u, string $page, string $title, array $sub = [], string $status = '', string $tools = ''): void {
+  $link = function ($h, $t, $id, $i) use ($page, $sub) {
+    $s = ''; if ($page === $id && $sub) foreach ($sub as $a => $n) $s .= "<a href=\"#$a\">" . e($n) . '</a>';
+    return "<a href=\"$h\"" . ($page === $id ? ' aria-current="page"' : '') . '>' . icon($i) . e($t) . '</a>' . ($s ? "<div class=\"sub\">$s</div>" : '');
+  };
+  echo '<div class="app"><div class="side"><a class="plate" href="./">' . e(site_name()) . '<small>Edge prototype on Raspberry Pi 5</small></a><nav aria-label="Main">'
+    . ($u['must_change'] ? '' : $link('./', 'Dashboard', 'dash', 'grid') . ($u['role'] === 'admin' ? $link('admin.php', 'Administration', 'admin', 'gear') : '')) . $link('account.php', 'My account', 'account', 'user')
+    . '</nav></div><main><div class="top"><div><h1>' . e($title) . "</h1>$status</div><div class=\"tools\">$tools"
+    . '<details class="menu"><summary class="btn acct" aria-label="Account menu">' . avatar($u['full_name']) . '<span class="nmx">' . e($u['full_name']) . '</span>' . icon('turn') . '</summary><div class="drop"><div class="who">' . avatar($u['full_name'])
+    . '<div><b>' . e($u['full_name']) . '</b><div class="mute">' . e($u['username']) . ', ' . e(ROLES[$u['role']] ?? $u['role']) . '</div></div></div><hr><a href="account.php">' . icon('user') . 'My account</a>'
+    . '<form method="post" action="logout.php">' . csrf_field() . '<button>' . icon('out') . 'Log out</button></form></div></details></div></div>';
+}
+/** Closes the page frame. Menus close with Escape or a click elsewhere; password fields get a Show button. */
+function foot(): void {
+  echo '</main></div>' . common_script() . '</body></html>';
+}
+function common_script(): string {
+  return '<script nonce="' . nonce() . '">(()=>{const m=()=>document.querySelectorAll("details.menu[open]");
+addEventListener("click",e=>m().forEach(d=>d.contains(e.target)&&!e.target.closest(".drop a")||(d.open=false)));
+addEventListener("keydown",e=>e.key==="Escape"&&m().forEach(d=>{d.open=false;d.firstElementChild.focus()}));
+document.querySelectorAll(".pw").forEach(p=>{const i=p.querySelector("input"),b=document.createElement("button");b.type="button";b.textContent="Show";b.setAttribute("aria-label","Show password");b.onclick=()=>{const s=i.type==="password";i.type=s?"text":"password";b.textContent=s?"Hide":"Show";b.setAttribute("aria-label",(s?"Hide":"Show")+" password")};p.append(b)})})()</script>';
+}
+/** The blue sign beside the login and setup forms. */
+function gate(): void { echo '<div class="gate"><div class="art"><div class="plate">' . e(site_name()) . '<small>Vehicle counts and signal timing from a Raspberry Pi 5</small></div>' . junction('green', 'red') . '</div><main>'; }
+function password_field(string $id, string $name, string $label, bool $new): string {
+  return "<label for=\"$id\">$label</label><div class=\"pw\"><input id=\"$id\" type=\"password\" name=\"$name\" autocomplete=\"" . ($new ? 'new-password" minlength="10" maxlength="72' : 'current-password') . '" required></div>';
 }
 function flash(?string $msg = null): string {
   if ($msg !== null) { $_SESSION['flash'] = $msg; return ''; }

@@ -65,3 +65,5 @@ Videos, frames, logs, keys and `config.toml` are excluded from Git. Junction vid
 
 ## Licence
 No licence has been chosen yet, so all rights are reserved. YOLO11 from Ultralytics is AGPL-3.0; check its terms before you publish or sell anything that includes it.
+
+The website uses the Overpass typeface under the SIL Open Font License ([licence](docs/OVERPASS_FONT_LICENSE.txt)).

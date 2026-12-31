@@ -15,12 +15,14 @@ if (is_post()) {
   }
 }
 head('My account');
-echo '<main>'; top($u, 'account');
+top($u, 'account', 'My account');
+echo flash();
 ?>
-<div class="box" style="margin-top:4vh"><?= flash() ?><form method="post" class="card"><h2><?= $u['must_change'] ? 'Choose your own password' : 'Change my password' ?></h2>
-<p class="mute"><?= $u['must_change'] ? 'You logged in with a temporary password. Replace it to continue.' : e($u['full_name']) . ' (' . e($u['username']) . '), ' . e(ROLES[$u['role']] ?? $u['role']) ?></p>
-<?php if ($err) echo '<p class="err" role="alert">' . e($err) . '</p>'; echo csrf_field(); ?>
-<label for="o"><?= $u['must_change'] ? 'Temporary password' : 'Current password' ?></label><input id="o" type="password" name="old" autocomplete="current-password" required>
-<label for="p">New password (10 characters or more)</label><input id="p" type="password" name="password" autocomplete="new-password" minlength="10" maxlength="72" required>
-<label for="r">Repeat the new password</label><input id="r" type="password" name="repeat" autocomplete="new-password" required>
-<button class="main">Save password</button></form></div></main></body></html>
+<div class="grid"><section class="card s5"><div class="profile"><?= avatar($u['full_name'], 'big') ?><div><h2><?= e($u['full_name']) ?></h2><span class="tag blue"><?= e(ROLES[$u['role']] ?? $u['role']) ?></span></div></div>
+<dl class="facts"><dt>Username</dt><dd><?= e($u['username']) ?></dd><dt>Can do</dt><dd><?= $u['role'] === 'admin' ? 'See and export data, manage users and devices' : 'See and export data' ?></dd><dt>Last login</dt><dd><?= when($u['last_login_ts']) ?></dd><dt>Account created</dt><dd><?= when($u['created_ts']) ?></dd></dl></section>
+<section class="card s7"><form method="post" class="form" style="max-width:420px"><h2><?= $u['must_change'] ? 'Choose your own password' : 'Change password' ?></h2>
+<div class="mute"><?= $u['must_change'] ? 'You logged in with a temporary password. Replace it to continue.' : 'Your other devices are logged out when you change it.' ?></div>
+<?php if ($err) echo '<p class="err" role="alert">' . e($err) . '</p>'; echo csrf_field();
+echo password_field('o', 'old', $u['must_change'] ? 'Temporary password' : 'Current password', false) . password_field('p', 'password', 'New password (10 characters or more)', true) . password_field('r', 'repeat', 'Repeat the new password', true); ?>
+<button class="main">Save password</button></form></section></div>
+<?php foot();

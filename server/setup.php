@@ -23,12 +23,12 @@ if (is_post()) {
   }
 }
 head('Setup');
+gate();
 ?>
-<main class="box wide"><form method="post" class="card"><h1>Set up the dashboard</h1><p class="mute">This creates the first administrator. You do it only once.</p>
+<form method="post" class="form"><h1>Set up the dashboard</h1><p class="mute">This creates the first administrator. You do it only once.</p>
 <?php if ($err) echo '<p class="err" role="alert">' . e($err) . '</p>'; echo csrf_field(); ?>
-<label for="c">Setup code from config.php</label><input id="c" type="password" name="code" autocomplete="off" required autofocus>
+<label for="c">Setup code from config.php</label><div class="pw"><input id="c" type="password" name="code" autocomplete="off" required autofocus></div>
 <label for="n">Full name</label><input id="n" name="name" value="<?= e(post('name')) ?>" autocomplete="name" maxlength="80" required>
 <label for="u">Username</label><input id="u" name="username" value="<?= e(post('username')) ?>" autocomplete="username" autocapitalize="none" maxlength="40" required>
-<label for="p">Password (10 characters or more)</label><input id="p" type="password" name="password" autocomplete="new-password" minlength="10" maxlength="72" required>
-<label for="r">Repeat the password</label><input id="r" type="password" name="repeat" autocomplete="new-password" required>
-<button class="main">Create administrator</button></form></main></body></html>
+<?= password_field('p', 'password', 'Password (10 characters or more)', true) . password_field('r', 'repeat', 'Repeat the password', true) ?>
+<button class="main">Create administrator</button></form></main></div><?= common_script() ?></body></html>

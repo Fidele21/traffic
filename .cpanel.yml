@@ -6,7 +6,7 @@ deployment:
     - export DEPLOYPATH=$HOME/public_html/traffic.enotifierltd.rw
     - /bin/mkdir -p $DEPLOYPATH/api
     - /bin/cp server/index.php server/login.php server/logout.php server/setup.php server/account.php server/admin.php $DEPLOYPATH/
-    - /bin/cp server/lib.php server/schema.php server/config.sample.php server/style.css server/icon.svg $DEPLOYPATH/
+    - /bin/cp server/lib.php server/schema.php server/config.sample.php server/style.css server/icon.svg server/overpass.woff2 $DEPLOYPATH/
     - /bin/cp server/api/data.php server/api/export.php server/api/ingest.php $DEPLOYPATH/api/
     - test -e $DEPLOYPATH/.htaccess || /bin/cp server/.htaccess $DEPLOYPATH/.htaccess
     - test -e $DEPLOYPATH/config.php || /bin/cp server/config.sample.php $DEPLOYPATH/config.php
