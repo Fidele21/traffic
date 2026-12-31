@@ -36,6 +36,11 @@ a network you trust. Everything local is kept in the `local` folder; delete that
    "Show hidden files" and check that `.htaccess` is there too. Do not upload `schema.sql` or the `tests` folder.
 7. Open the address and log in. You should see "No data yet".
 
+### Update the site with Git instead of uploading files
+Clone this repository in cPanel under **Git Version Control**, outside `public_html` (for example `repositories/traffic`).
+Set the site folder in `.cpanel.yml`. After each push: **Manage > Pull or Deploy > Update from Remote**, then **Deploy HEAD Commit**.
+Upload `config.php` by hand once; deployment does not change it.
+
 ## Part 2: test before using the Pi
 On your computer, in the `edge` folder:
 

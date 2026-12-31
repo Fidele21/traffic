@@ -1,4 +1,6 @@
 ---
+# Used by cPanel (Git Version Control, Pull or Deploy, Deploy HEAD Commit).
+# Copies only the website files. config.php on the server is never touched.
 deployment:
   tasks:
     - export DEPLOYPATH=$HOME/public_html/traffic.enotifierltd.rw
