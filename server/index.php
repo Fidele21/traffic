@@ -16,8 +16,11 @@ top($u, 'dash', 'Dashboard', ['now' => 'Junction now', 'traffic' => 'Traffic', '
 <div class="bar"><select id="ses" aria-label="Session"></select>
 <div class="seg" role="radiogroup" aria-label="Period"><?php foreach (['15' => '15 min', '60' => '1 hour', '360' => '6 hours', '0' => 'All'] as $v => $n) echo "<label><input type=\"radio\" name=\"min\" value=\"$v\"" . ($v == 60 ? ' checked' : '') . "><span>$n</span></label>"; ?></div></div>
 <div class="grid block" id="now">
-<section class="card s5"><h2>Junction now</h2><div class="mute" id="plan"></div><?= junction('', '', true) ?><div class="phase" id="heads"></div></section>
-<div class="s7 stack"><section class="card kpis"><div><div class="mute">Vehicles counted</div><div class="num" id="k1"></div></div><div><div class="mute">Motorcycle share</div><div class="num" id="k2"></div></div><div><div class="mute">Weighted demand</div><div class="num" id="k3"></div></div><div><div class="mute">Pi heat and memory</div><div class="num" id="k4"></div></div></section>
+<section class="card s6 jcard" id="jcard"><div class="head"><div><h2>Junction now</h2><div class="mute" id="plan"></div></div><button type="button" id="full" aria-pressed="false"><?= icon('full') ?><span>Full view</span></button></div>
+<?= vehicle_shapes() . junction('', '', true) ?>
+<div class="types"><?php foreach (VEHICLES as $v => $n) echo "<div style=\"color:var(--$v)\"><svg width=\"34\" height=\"22\" aria-hidden=\"true\"><use href=\"#v-$v\"/></svg><span><b data-type=\"all-$v\">–</b><small>$n</small></span></div>"; ?></div>
+<div class="phase" id="heads"></div></section>
+<div class="s6 stack"><section class="card kpis"><div><div class="mute">Vehicles counted</div><div class="num" id="k1"></div></div><div><div class="mute">Motorcycle share</div><div class="num" id="k2"></div></div><div><div class="mute">Weighted demand</div><div class="num" id="k3"></div></div><div><div class="mute">Pi heat and memory</div><div class="num" id="k4"></div></div></section>
 <section class="card checks"><h2>Requirement checks</h2><div class="mute">Measured over the selected period</div><div id="req"></div></section></div></div>
 <div class="grid block" id="traffic"><section class="card s12"><h2>Vehicles by class</h2><div class="mute" id="flowsub"></div><div class="legend" id="lg1"></div><div class="plot" id="flow"></div></section>
 <section class="card s12"><h2>Counts by approach</h2><div class="wrap"><table id="tab"></table></div></section></div>
@@ -64,11 +67,12 @@ function draw(D){last=D;
   $('online').innerHTML=`<i class="dot" style="background:var(--${on?'good':'bad'})"></i>${on?'Online':'Offline, last seen '+dt(h.ts)}`;
   $('demo').hidden=!D.session.startsWith('demo');
   const sel=$('ses');if(document.activeElement!==sel){sel.innerHTML=D.sessions.map(s=>`<option value="${esc(s.session)}">${esc(s.session)}, ${dt(s.first_ts)}</option>`).join('');sel.value=D.session}
-  const d=D.decision;$('plan').textContent=d?`${d.plan==='fallback'?'Fixed plan (no camera data)':'Plan '+esc(d.plan)}, cycle ${num(d.cycle_s)} s`:'No decision yet';
+  const d=D.decision;const per={15:'last 15 minutes',60:'last hour',360:'last 6 hours',0:'whole session'}[document.querySelector('[name=min]:checked').value];$('plan').textContent=(d?`${d.plan==='fallback'?'Fixed plan (no camera data)':'Plan '+esc(d.plan)}, cycle ${num(d.cycle_s)} s`:'No decision yet')+'. Vehicles counted in the '+per+'.';
   const sig=[on?h.signal1:null,on?h.signal2:null];
   document.querySelectorAll('[data-head]').forEach(x=>x.setAttribute('class',sig[x.dataset.head-1]||''));
   document.querySelectorAll('[data-stop]').forEach(x=>x.setAttribute('class','stop '+(sig[x.dataset.stop-1]||'')));
   document.querySelectorAll('[data-count]').forEach(x=>{const r=D.approaches.find(a=>a.approach===x.dataset.count);x.textContent=r?num(CL.reduce((a,k)=>a+ +r[k],0)):'–'});
+  document.querySelectorAll('[data-type]').forEach(x=>{const [a,k]=x.dataset.type.split('-'),r=D.approaches.filter(q=>a==='all'||q.approach===a);x.textContent=r.length?num(r.reduce((s,q)=>s+ +q[k],0)):'–'});
   $('heads').innerHTML=[['Phase 1, north–south','green1_s'],['Phase 2, east–west','green2_s']].map(([n,g],i)=>`<div><h3>${n}</h3><span class="pill"><i class="dot" style="background:var(--${{red:'bad',amber:'warn',green:'good'}[sig[i]]||'off'})"></i>${sig[i]?sig[i][0].toUpperCase()+sig[i].slice(1):'No signal'}</span><div class="mute">Green ${d?num(d[g]):'–'} s of each cycle</div></div>`).join('');
   const L=D.latency,S=D.sensorlog,F=D.fps,req=[['R1 Processing rate',F.mean==null?null:F.mean>=5,num(F.mean,1),'fps',`Target 5 or more. Lowest ${num(F.low,1)}`],['R2 Latency, 95th percentile',L.p95==null?null:L.p95<=1000,num(L.p95),'ms','Target 1,000 or less'],['R5 Sensor records',S.pct>=95,num(S.pct,1),'%',`Target 95 or more. ${num(S.valid)} of ${num(S.expected)}`]];
   $('req').innerHTML=req.map(([n,ok,v,u,t])=>`<div class="check"><div><h3>${n}</h3><div class="mute">${t}</div></div><div class="num">${v} <small>${u}</small></div><span class="tag ${ok==null?'':ok?'good':'bad'}">${ok==null?'No data':ok?'✓ Met':'✕ Not met'}</span></div>`).join('');
@@ -86,6 +90,10 @@ async function load(first){const q=++seq,p=new URLSearchParams({minutes:document
   catch(e){if(q===seq)$('online').innerHTML='<i class="dot" style="background:var(--warn)"></i>Cannot reach the server'}}
 let picked=false;$('ses').onchange=()=>{picked=$('ses').selectedIndex>0;$('ses').blur();load()};document.querySelectorAll('[name=min]').forEach(r=>r.onchange=()=>load());
 document.querySelectorAll('[data-table]').forEach(a=>a.onclick=()=>{if(last)a.href='api/export.php?'+new URLSearchParams({table:a.dataset.table,session:last.session})});$('print').onclick=()=>{document.querySelector('details.menu[open]').open=false;print()};
+// Full view: the browser's full screen where allowed, otherwise the whole window.
+const jc=$('jcard'),fb=$('full'),setFull=on=>{jc.classList.toggle('full',on);document.body.classList.toggle('still',on);fb.lastChild.textContent=on?'Exit full view':'Full view';fb.setAttribute('aria-pressed',on)};
+fb.onclick=()=>{const on=!jc.classList.contains('full');setFull(on);if(on)jc.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen()};
+document.addEventListener('fullscreenchange',()=>document.fullscreenElement||setFull(false));addEventListener('keydown',e=>e.key==='Escape'&&!document.fullscreenElement&&setFull(false));
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>last&&draw(last),150)});
 load(true);setInterval(()=>document.hidden||load(),5000);document.addEventListener('visibilitychange',()=>document.hidden||load());
 </script>

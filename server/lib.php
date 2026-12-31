@@ -163,25 +163,40 @@ function icon(string $n): string {
     'user' => 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-5.5 8-5.5s7 1.5 8 5.5', 'down' => 'M12 4v11M7 11l5 5 5-5M4 20h16', 'out' => 'M10 4H5v16h5M9 12h11M16 8l4 4-4 4',
     'turn' => 'M6 9l6 6 6-6', 'plus' => 'M12 5v14M5 12h14', 'print' => 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z', 'car' => 'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2',
     'light' => 'M8 3h8v18H8zM12 7.5h.01M12 12h.01M12 16.5h.01', 'temp' => 'M10 4a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z', 'chip' => 'M7 7h10v10H7zM10 7V4M14 7V4M10 20v-3M14 20v-3M7 10H4M7 14H4M20 10h-3M20 14h-3',
-    'copy' => 'M9 9h11v11H9zM5 15H4V4h11v1', 'warn' => 'M12 4l9 16H3zM12 10v4M12 17h.01'];
+    'copy' => 'M9 9h11v11H9zM5 15H4V4h11v1', 'full' => 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', 'warn' => 'M12 4l9 16H3zM12 10v4M12 17h.01'];
   return '<svg class="i' . ($n === 'turn' ? ' turn' : '') . '" viewBox="0 0 24 24" aria-hidden="true"><path d="' . $p[$n] . '"/></svg>';
 }
 function avatar(string $name, string $class = ''): string {
   $w = preg_split('/\s+/u', trim($name)); $f = fn($x) => preg_match('/^./us', $x, $m) ? $m[0] : '';
   return '<span class="av ' . $class . '" aria-hidden="true">' . e(strtoupper($f($w[0]) . (count($w) > 1 ? $f(end($w)) : ''))) . '</span>';
 }
+const VEHICLES = ['car' => 'Car', 'motorcycle' => 'Motorcycle', 'bus' => 'Bus', 'truck' => 'Truck'];
+/** The vehicle shapes, 28 by 18, used by the junction plan and its totals. */
+function vehicle_shapes(): string {
+  return '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="v-car" viewBox="0 0 28 18"><path d="M2 14V9l3-1 4-5h9l4 5 4 1v5z"/><path class="cut" d="M8.5 8l2.5-3.2h2.5V8zM15 4.8h2.5L20 8h-5z"/><circle cx="8" cy="14" r="3"/><circle cx="20.5" cy="14" r="3"/></symbol>'
+    . '<symbol id="v-motorcycle" viewBox="0 0 28 18"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="13" r="3.6"/><circle cx="22" cy="13" r="3.6"/><path d="M6 13l5-5h7l4 5M18 8l-2-5h-3M11 8l3 5h4"/></g><path d="M6 6h7v2.5H8z"/></symbol>'
+    . '<symbol id="v-bus" viewBox="0 0 28 18"><path d="M2 2h22l2 3v9H2z"/><path class="cut" d="M4.5 4.5h4V8h-4zM10 4.5h4V8h-4zM15.5 4.5h4V8h-4zM21 4.5h2l1.2 2V8H21z"/><circle cx="8" cy="14.5" r="2.8"/><circle cx="20.5" cy="14.5" r="2.8"/></symbol>'
+    . '<symbol id="v-truck" viewBox="0 0 28 18"><path d="M1 2h16v12H1zM18 5h5l4 5v4h-9z"/><path class="cut" d="M20 6.8h2.2L24.5 10H20z"/><circle cx="7" cy="14.5" r="2.8"/><circle cx="22" cy="14.5" r="2.8"/></symbol></svg>';
+}
 /** Plan of the junction seen from above, north at the top, driving on the right. The dashboard colours it live. */
 function junction(string $p1 = '', string $p2 = '', bool $labels = false): string {
   $head = fn($id, $x, $y, $s) => "<g class=\"$s\" data-head=\"$id\" transform=\"translate($x $y)\"><rect class=\"case\" width=\"20\" height=\"50\" rx=\"5\"/><circle class=\"lamp r\" cx=\"10\" cy=\"11\" r=\"5.5\"/><circle class=\"lamp a\" cx=\"10\" cy=\"25\" r=\"5.5\"/><circle class=\"lamp g\" cx=\"10\" cy=\"39\" r=\"5.5\"/></g>";
   $stop = fn($id, $c, $s) => "<line class=\"stop $s\" data-stop=\"$id\" $c/>";
-  $t = fn($k, $n, $x, $y) => "<text class=\"nm\" x=\"$x\" y=\"$y\">$n</text><text x=\"$x\" y=\"" . ($y + 23) . "\" data-count=\"$k\">–</text>";
-  return '<svg class="jn" viewBox="0 0 420 320" role="img" aria-label="Junction seen from above">'
-    . '<rect class="ground" width="420" height="320" rx="10"/><path class="road" d="M165 0h90v115h165v90H255v115h-90V205H0v-90h165z"/>'
-    . '<path class="edge" fill="none" d="M169 0v119H0M251 0v119h169M169 320V201H0M251 320V201h169"/><path class="lane" d="M210 0v96M210 224v96M0 160h146M274 160h146"/>'
-    . $stop(1, 'x1="171" x2="208" y1="108" y2="108"', $p1) . $stop(1, 'x1="212" x2="249" y1="212" y2="212"', $p1) . $stop(2, 'y1="121" y2="158" x1="262" x2="262"', $p2) . $stop(2, 'y1="162" y2="199" x1="158" x2="158"', $p2)
-    . '<path class="arr" d="M190 48v32M184 73l6 8 6-8M230 272v-32M224 247l6-8 6 8M345 140h-34M318 134l-8 6 8 6M75 180h34M102 174l8 6-8 6"/>'
-    . $head(1, 138, 55, $p1) . $head(1, 262, 215, $p1) . $head(2, 270, 58, $p2) . $head(2, 130, 212, $p2)
-    . ($labels ? $t('N', 'North', 18, 40) . $t('E', 'East', 330, 40) . $t('W', 'West', 18, 260) . $t('S', 'South', 330, 260) : '') . '</svg>';
+  $side = function ($k, $n, $x, $y) {
+    $h = "<text class=\"nm\" x=\"$x\" y=\"$y\">$n</text><text class=\"tot\" x=\"$x\" y=\"" . ($y + 28) . "\" data-count=\"$k\">–</text>"; $i = 0;
+    foreach (VEHICLES as $v => $name) {
+      $cx = $x + 90 * ($i % 2); $cy = $y + 60 + 30 * intdiv($i++, 2);
+      $h .= "<g class=\"v\" style=\"color:var(--$v)\"><title>$n, $name</title><use href=\"#v-$v\" x=\"$cx\" y=\"" . ($cy - 15) . "\" width=\"28\" height=\"18\"/><text x=\"" . ($cx + 34) . "\" y=\"$cy\" data-type=\"$k-$v\">–</text></g>";
+    }
+    return $h;
+  };
+  return '<svg class="jn" viewBox="0 0 560 400" role="img" aria-label="Junction seen from above">'
+    . '<rect class="ground" width="560" height="400" rx="10"/><path class="road" d="M235 0h90v155h235v90H325v155h-90V245H0v-90h235z"/>'
+    . '<path class="edge" fill="none" d="M239 0v159H0M321 0v159h239M239 400V241H0M321 400V241h239"/><path class="lane" d="M280 0v136M280 264v136M0 200h216M344 200h216"/>'
+    . $stop(1, 'x1="241" x2="278" y1="148" y2="148"', $p1) . $stop(1, 'x1="282" x2="319" y1="252" y2="252"', $p1) . $stop(2, 'y1="161" y2="198" x1="332" x2="332"', $p2) . $stop(2, 'y1="202" y2="239" x1="228" x2="228"', $p2)
+    . '<path class="arr" d="M260 74v36M254 102l6 8 6-8M300 326v-36M294 298l6-8 6 8M424 180h-38M394 174l-8 6 8 6M136 220h38M166 214l8 6-8 6"/>'
+    . $head(1, 207, 97, $p1) . $head(1, 333, 253, $p1) . $head(2, 340, 97, $p2) . $head(2, 200, 253, $p2)
+    . ($labels ? $side('N', 'North', 18, 30) . $side('E', 'East', 380, 30) . $side('W', 'West', 18, 276) . $side('S', 'South', 380, 276) : '') . '</svg>';
 }
 /** Opens the page frame: navigation on the left, title and tools on top. $sub: links to the parts of this page. */
 function top(array $u, string $page, string $title, array $sub = [], string $status = '', string $tools = ''): void {
